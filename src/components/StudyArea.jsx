@@ -7,6 +7,7 @@ import ScoreModal from './ScoreModal';
 export default function StudyArea({
     data,
     onHome,
+    onOpenShop,
     onSaveRecord,
     initialTestMode = false,
     onSaveToSheet,
@@ -18,6 +19,7 @@ export default function StudyArea({
     const [isRevealed, setIsRevealed] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [lastSavedRecord, setLastSavedRecord] = useState(null);
+    const [rewardSummary, setRewardSummary] = useState(null);
     const [isSavingToSheet, setIsSavingToSheet] = useState(false);
     const [savedToSheet, setSavedToSheet] = useState(false);
 
@@ -112,8 +114,9 @@ export default function StudyArea({
                 correct: correctCount,
                 ratio: correctCount / data.length,
                 wrongWords: wrongWords // 틀린 문제 복습용 데이터
-            });
-            setLastSavedRecord(saved || null);
+            }, data);
+            setLastSavedRecord(saved?.record || null);
+            setRewardSummary(saved?.reward || null);
             setSavedToSheet(false);
             setShowModal(true);
         }
@@ -400,6 +403,8 @@ export default function StudyArea({
                 correct={results.filter(r => r.isCorrect).length}
                 onRetry={handleRetryTest}
                 onHome={onHome}
+                onOpenShop={onOpenShop}
+                rewardSummary={rewardSummary}
                 canSaveToSheet={canSaveToSheet}
                 isSavingToSheet={isSavingToSheet}
                 savedToSheet={savedToSheet}

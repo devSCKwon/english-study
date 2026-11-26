@@ -81,6 +81,48 @@ export async function createSheetWordbook({ pin, sheetName, words, overwrite = f
 }
 
 /**
+ * 구글 시트(_profile)에서 카피바라 게임 프로필 조회
+ */
+export async function fetchGameProfile() {
+  if (!GAS_URL) return null;
+  const sep = GAS_URL.includes('?') ? '&' : '?';
+  const res = await fetch(`${GAS_URL}${sep}action=profile`);
+  if (!res.ok) {
+    throw new Error(`프로필 조회 실패 (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(data.error || '프로필을 불러오지 못했습니다.');
+  }
+  return data.profile || null;
+}
+
+/**
+ * 구글 시트(_profile)에 카피바라 게임 프로필 저장
+ */
+export async function saveGameProfile(profile) {
+  if (!GAS_URL) return null;
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8',
+    },
+    body: JSON.stringify({
+      action: 'saveProfile',
+      profile,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`프로필 저장 실패 (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(data.error || '프로필 저장에 실패했습니다.');
+  }
+  return data;
+}
+
+/**
  * 구글 시트(_history)에서 저장된 학습 기록 조회
  */
 export async function fetchHistoryRecords() {

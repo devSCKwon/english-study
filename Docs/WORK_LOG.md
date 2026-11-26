@@ -27,3 +27,14 @@
    - 테스트 완료 시 `localStorage` 자동 저장 및 결과 모달·기록 보기에서 **구글 시트 저장** 버튼 제공(중복 저장 방지).
    - 기록 보기 진입 시 `_history` 시트와 `localStorage` 기록 병합 및 **날짜별 필터**(기본값: 가장 최근 날짜) 적용.
    - 회차별 **틀린 문제 학습 / 바로 테스트** 및 체크박스 기반 **선택한 오답 모아서 바로 테스트(중복 제거)** 구현.
+
+### 추가 개선 — 카피바라 캐릭터 꾸미기 및 학습 게임화(Gamification)
+1. **보상·레벨·출석·퀘스트·업적 시스템 (`src/data/gameCatalog.js`, `src/context/GameContext.jsx`)**:
+   - 등급별 차등 보상(Perfect 50코인/100XP, Excellent 35코인/70XP, Good Job 20코인/40XP, Keep Trying 10코인/20XP) + 오답 복습 만점 보너스(+25코인) + 레벨업 보너스(+20코인).
+   - 하루 첫 접속 환영 모달(`DailyCheckInModal.jsx`) 및 연속 출석 스트릭 배율(3일 2배, 7일 3배).
+   - 일일 퀘스트 3종, 업적 배지 6종, 정복한 단어 도감, 랜덤 럭키 박스 구현.
+2. **커스텀 SVG 카피바라 & 샵 (`src/components/CapybaraAvatar.jsx`, `src/components/CapybaraShop.jsx`)**:
+   - 머리·안경·소품/옷·배경 4개 슬롯 SVG 레이어드 캐릭터 및 클릭 말풍선/행복도 반응.
+   - 초기 화면(`Home.jsx`), 상단 헤더(`Header.jsx`), 결과 모달(`ScoreModal.jsx`) 연동.
+3. **Google Sheets `_profile` 동기화 (`gas/Code.gs`, `src/services/sheetApi.js`)**:
+   - `localStorage` 즉시 반영과 함께 `_profile` 시트 조회/저장 연동.

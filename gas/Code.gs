@@ -14,6 +14,8 @@
 const IGNORED_SHEET_PREFIXES = ['_', '설정', '메타', '시트1', 'Sheet'];
 const HISTORY_SHEET_NAME = '_history';
 const HISTORY_HEADERS = ['id', 'date', 'sourceName', 'methodLabel', 'correct', 'total', 'ratio', 'wrongWordsJson'];
+const PROFILE_SHEET_NAME = '_profile';
+const PROFILE_HEADERS = ['key', 'profileJson', 'updatedAt'];
 
 /**
  * JSON 응답 생성 헬퍼
@@ -76,17 +78,47 @@ function getOrCreateHistorySheet(ss) {
 }
 
 /**
+ * 프로필 시트(_profile) 조회 또는 생성
+ */
+function getOrCreateProfileSheet(ss) {
+  let sheet = ss.getSheetByName(PROFILE_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(PROFILE_SHEET_NAME);
+    sheet.getRange(1, 1, 1, PROFILE_HEADERS.length).setValues([PROFILE_HEADERS]);
+    sheet.getRange(1, 1, 1, PROFILE_HEADERS.length).setFontWeight('bold').setBackground('#f1f5f9');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/**
  * GET 요청 처리
  * - ?action=list : 단어장 시트 목록 조회
  * - ?action=words&sheet=시트명 : 특정 시트 단어 조회
  * - ?action=all : 전체 시트 및 단어 일괄 조회 (로컬 dictionary 동기화용)
  * - ?action=history : 저장된 학습 기록(_history) 조회
+ * - ?action=profile : 카피바라 게임 프로필(_profile) 조회
  */
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
     const action = params.action || 'list';
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'profile') {
+      const profileSheet = ss.getSheetByName(PROFILE_SHEET_NAME);
+      if (!profileSheet || profileSheet.getLastRow() < 2) {
+        return createJsonResponse({ ok: true, profile: null });
+      }
+      const rawJson = String(profileSheet.getRange(2, 2).getValue() || '').trim();
+      let profile = null;
+      try {
+        profile = rawJson ? JSON.parse(rawJson) : null;
+      } catch (err) {
+        profile = null;
+      }
+      return createJsonResponse({ ok: true, profile: profile });
+    }
 
     if (action === 'history') {
       const historySheet = ss.getSheetByName(HISTORY_SHEET_NAME);
@@ -176,6 +208,19 @@ function doPost(e) {
 
     const body = JSON.parse(e.postData.contents);
     const action = body.action || 'createSheet';
+
+    // 게임 프로필 저장 (PIN 없이 저장 가능)
+    if (action === 'saveProfile') {
+      const profile = body.profile;
+      if (!profile || typeof profile !== 'object') {
+        return createJsonResponse({ ok: false, error: '저장할 프로필(profile)이 올바르지 않습니다.' });
+      }
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheet = getOrCreateProfileSheet(ss);
+      const row = ['default', JSON.stringify(profile), new Date().toISOString()];
+      sheet.getRange(2, 1, 1, PROFILE_HEADERS.length).setValues([row]);
+      return createJsonResponse({ ok: true });
+    }
 
     // 학습 기록 저장 (PIN 없이 저장 가능)
     if (action === 'saveHistory') {

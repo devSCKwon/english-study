@@ -6,6 +6,9 @@ import MethodRandom from './components/MethodRandom';
 import MethodSheetWordbook from './components/MethodSheetWordbook';
 import StudyArea from './components/StudyArea';
 import HistoryLog from './components/HistoryLog';
+import CapybaraShop from './components/CapybaraShop';
+import DailyCheckInModal from './components/DailyCheckInModal';
+import { GameProvider, useGame } from './context/GameContext';
 import {
   isSheetApiConfigured,
   fetchHistoryRecords,
@@ -26,12 +29,10 @@ function normalizeRecord(rec, idx) {
 
 function mergeHistoryRecords(localList, remoteList) {
   const byId = new Map();
-  // 로컬 기록 먼저 등록
   localList.forEach((item, idx) => {
     const norm = normalizeRecord(item, idx);
     byId.set(norm.id, norm);
   });
-  // 원격 시트 기록으로 병합 (savedToSheet = true 우선)
   remoteList.forEach((item, idx) => {
     const norm = normalizeRecord({ ...item, savedToSheet: true }, idx);
     byId.set(norm.id, norm);
@@ -41,7 +42,9 @@ function mergeHistoryRecords(localList, remoteList) {
   );
 }
 
-function App() {
+function AppContent() {
+  const { profile, checkInModal, closeCheckInModal, recordTestCompletion } = useGame();
+
   const [currentView, setCurrentView] = useState('home');
   const [studyData, setStudyData] = useState(null);
   const [studyMeta, setStudyMeta] = useState({ sourceName: '', initialTestMode: false });
@@ -59,7 +62,6 @@ function App() {
 
   const configured = isSheetApiConfigured();
 
-  // 로컬스토리지 동기화
   useEffect(() => {
     try {
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
@@ -68,7 +70,6 @@ function App() {
     }
   }, [history]);
 
-  // 구글 시트(_history)에서 저장된 기록 불러와 병합
   const syncHistoryFromSheet = useCallback(async () => {
     if (!configured) return;
     setIsSyncingHistory(true);
@@ -96,6 +97,10 @@ function App() {
     setStudyData(null);
   };
 
+  const handleOpenShop = () => {
+    setCurrentView('shop');
+  };
+
   const handleStudyReady = (data, options = {}) => {
     setStudyData(data);
     setStudyMeta({
@@ -108,7 +113,7 @@ function App() {
     setCurrentView('study');
   };
 
-  const handleSaveRecord = (record) => {
+  const handleSaveRecord = (record, wordsData = []) => {
     const methodLabels = {
       sheets: '구글 시트 단어장',
       manual: '직접 단어 입력',
@@ -125,7 +130,15 @@ function App() {
     };
 
     setHistory((prev) => [newRecord, ...prev]);
-    return newRecord;
+
+    const reward = recordTestCompletion({
+      total: record.total,
+      ratio: record.ratio,
+      words: wordsData,
+      isReview: methodContext === 'review',
+    });
+
+    return { record: newRecord, reward };
   };
 
   const handleSaveRecordToSheet = async (record) => {
@@ -141,7 +154,7 @@ function App() {
   };
 
   return (
-    <Layout onHome={handleBackToHome}>
+    <Layout onHome={handleBackToHome} onOpenShop={handleOpenShop}>
       <div className="flex justify-end mb-4">
         {currentView === 'home' && (
           <button
@@ -153,7 +166,10 @@ function App() {
         )}
       </div>
 
-      {currentView === 'home' && <Home onSelectMethod={handleSelectMethod} />}
+      {currentView === 'home' && (
+        <Home onSelectMethod={handleSelectMethod} onOpenShop={handleOpenShop} />
+      )}
+      {currentView === 'shop' && <CapybaraShop onBack={handleBackToHome} />}
       {currentView === 'sheets' && (
         <MethodSheetWordbook onBack={handleBackToHome} onComplete={handleStudyReady} />
       )}
@@ -168,6 +184,7 @@ function App() {
         <StudyArea
           data={studyData}
           onHome={handleBackToHome}
+          onOpenShop={handleOpenShop}
           onSaveRecord={handleSaveRecord}
           initialTestMode={studyMeta.initialTestMode}
           canSaveToSheet={configured}
@@ -186,7 +203,21 @@ function App() {
           isSyncing={isSyncingHistory}
         />
       )}
+
+      <DailyCheckInModal
+        checkInData={checkInModal}
+        equipped={profile.equipped}
+        onClose={closeCheckInModal}
+      />
     </Layout>
+  );
+}
+
+function App() {
+  return (
+    <GameProvider>
+      <AppContent />
+    </GameProvider>
   );
 }
 
