@@ -16,6 +16,23 @@ const HISTORY_SHEET_NAME = '_history';
 const HISTORY_HEADERS = ['id', 'date', 'sourceName', 'methodLabel', 'correct', 'total', 'ratio', 'wrongWordsJson'];
 const PROFILE_SHEET_NAME = '_profile';
 const PROFILE_HEADERS = ['key', 'profileJson', 'updatedAt'];
+const DEFAULT_PROFILE_DATA = {
+  coins: 0,
+  xp: 0,
+  happiness: 80,
+  ownedItems: ['bg_meadow'],
+  equipped: { head: null, eyes: null, prop: null, bg: 'bg_meadow' },
+  lastCheckInDate: null,
+  streak: 0,
+  bestStreak: 0,
+  dailyDate: '',
+  dailyStats: { dailyTests: 0, dailyPerfects: 0, dailyReviews: 0 },
+  claimedQuests: [],
+  stats: { totalTests: 0, totalPerfects: 0, totalWordsSolved: 0 },
+  unlockedAchievements: [],
+  solvedWordList: [],
+  updatedAt: 0,
+};
 
 /**
  * JSON 응답 생성 헬퍼
@@ -89,6 +106,19 @@ function getOrCreateProfileSheet(ss) {
     sheet.setFrozenRows(1);
   }
   return sheet;
+}
+
+/**
+ * [수동 실행용] 카피바라 게임 프로필(_profile)을 초기 상태로 리셋
+ * Apps Script 편집기에서 이 함수를 선택해 실행하면 시트 데이터가 초기화됩니다.
+ */
+function resetProfileToInitial() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getOrCreateProfileSheet(ss);
+  const initialProfile = Object.assign({}, DEFAULT_PROFILE_DATA, { updatedAt: Date.now() });
+  const row = ['default', JSON.stringify(initialProfile), new Date().toISOString()];
+  sheet.getRange(2, 1, 1, PROFILE_HEADERS.length).setValues([row]);
+  Logger.log('프로필이 초기 상태로 리셋되었습니다.');
 }
 
 /**

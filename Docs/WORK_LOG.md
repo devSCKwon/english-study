@@ -48,3 +48,6 @@
 ### 추가 개선 — 구글 시트 프로필 강제 새로고침(캐시 초기화) 버튼 추가
 - `src/context/GameContext.jsx`, `src/services/sheetApi.js`: `refreshProfileFromSheet()` 구현 (로컬 캐시 `es_game_profile` 삭제 후 `_profile` 시트에서 강제 조회·반영, 캐시 버스터 `_t` 포함).
 - `src/components/Home.jsx`, `src/components/CapybaraShop.jsx`: **「시트 새로고침」** 버튼 및 결과 알림 추가.
+
+### 추가 개선 — `_profile` 수동 초기화 함수(`resetProfileToInitial`) 추가
+- `gas/Code.gs`: 시트 열 구조는 3열(`key`, `profileJson`, `updatedAt`)로 유지하고, 필요 시 Apps Script 편집기에서 직접 실행해 프로필을 초기화할 수 있는 `resetProfileToInitial()` 함수 추가.
