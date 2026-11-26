@@ -32,7 +32,7 @@ jobs:
         run: npm ci
       - name: Build
         env:
-          VITE_GAS_WEBAPP_URL: ${{ vars.VITE_GAS_WEBAPP_URL }}
+          VITE_GAS_WEBAPP_URL: ${{ vars.VITE_GAS_WEBAPP_URL || secrets.VITE_GAS_WEBAPP_URL }}
         run: npm run build
       - name: Setup Pages
         uses: actions/configure-pages@v4
