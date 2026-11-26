@@ -9,6 +9,7 @@ import {
   BookOpen,
   ClipboardCheck,
   Calendar,
+  Info,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -96,7 +97,7 @@ export default function HistoryLog({
     try {
       await onSaveToSheet(record);
     } catch (err) {
-      alert(err.message || '구글 시트 저장에 실패했습니다.');
+      alert(err.message || '기록을 저장하지 못했어요. 잠시 후 다시 눌러보세요!');
     } finally {
       setSavingId(null);
     }
@@ -131,10 +132,34 @@ export default function HistoryLog({
               className="text-sm font-bold text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1.5"
             >
               <RefreshCw size={15} className={isSyncing ? 'animate-spin' : ''} />
-              시트 기록 불러오기
+              기록 새로고침
             </button>
           )}
         </div>
+
+        {/* 기록 저장 안내 팁 */}
+        {canSaveToSheet && (() => {
+          const unsavedCount = history.filter((rec) => !rec.savedToSheet).length;
+          return (
+            <div className="mb-5 p-3.5 rounded-2xl bg-teal-50/80 dark:bg-teal-900/20 border border-teal-100 dark:border-teal-800/60 flex items-start gap-2.5 text-xs sm:text-sm text-teal-800 dark:text-teal-200">
+              <Info size={18} className="text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">
+                <p>
+                  <strong>기록 저장 팁:</strong> 시험을 마치면 기록이 자동으로 안전하게 보관돼요! 저장된 기록은{' '}
+                  <strong>다른 태블릿이나 핸드폰에서도 이어서 보고, 틀린 문제만 모아서 다시 풀 수 있어요.</strong>{' '}
+                  <span className="text-teal-700/80 dark:text-teal-300/80">
+                    (카피바라 점수와 코인은 항상 자동으로 저장되니 걱정 마세요!)
+                  </span>
+                </p>
+                {unsavedCount > 0 && (
+                  <p className="mt-1 font-bold text-amber-700 dark:text-amber-300">
+                    아직 안전 저장되지 않은 기록이 {unsavedCount}개 있어요. 오른쪽 &apos;다시 저장&apos; 버튼을 눌러 보관해 주세요!
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 날짜별 필터 */}
         {dateGroups.length > 0 && (
@@ -178,7 +203,7 @@ export default function HistoryLog({
           <div className="text-center py-10 text-gray-500 dark:text-gray-400">
             <p>아직 학습 기록이 없습니다.</p>
             <p className="text-sm mt-2">
-              테스트 모드로 학습을 마치면 이곳에 기록되고 구글 시트에도 저장할 수 있습니다.
+              테스트 모드로 학습을 마치면 이곳에 점수와 틀린 단어가 차곡차곡 모여요!
             </p>
           </div>
         ) : (
@@ -243,7 +268,7 @@ export default function HistoryLog({
                       {canSaveToSheet &&
                         (record.savedToSheet ? (
                           <span className="text-xs font-bold text-teal-600 dark:text-teal-400 flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-50 dark:bg-teal-900/30">
-                            <Check size={13} /> 시트 저장됨
+                            <Check size={13} /> 안전 저장됨
                           </span>
                         ) : (
                           <button
@@ -252,7 +277,7 @@ export default function HistoryLog({
                             className="text-xs font-bold bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
                           >
                             <CloudUpload size={13} />
-                            {savingId === record.id ? '저장 중...' : '시트 저장'}
+                            {savingId === record.id ? '저장 중...' : '다시 저장'}
                           </button>
                         ))}
                     </div>

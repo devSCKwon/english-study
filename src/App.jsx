@@ -115,9 +115,16 @@ function AppContent() {
     setCurrentView('study');
   };
 
+  const handleSaveRecordToSheet = useCallback(async (record) => {
+    await saveHistoryRecord(record);
+    setHistory((prev) =>
+      prev.map((item) => (item.id === record.id ? { ...item, savedToSheet: true } : item))
+    );
+  }, []);
+
   const handleSaveRecord = (record, wordsData = []) => {
     const methodLabels = {
-      sheets: '구글 시트 단어장',
+      sheets: '선생님/아빠 단어장',
       manual: '직접 단어 입력',
       random: '오늘의 뽑기',
       review: '오답 복습',
@@ -140,14 +147,18 @@ function AppContent() {
       isReview: methodContext === 'review',
     });
 
-    return { record: newRecord, reward };
-  };
+    // 온라인 저장이 연결되어 있으면 테스트 완료 시 학습 기록도 자동으로 안전 저장
+    let autoSavePromise = null;
+    if (configured) {
+      autoSavePromise = handleSaveRecordToSheet(newRecord)
+        .then(() => true)
+        .catch((err) => {
+          console.error('Failed to auto-save history record:', err);
+          return false;
+        });
+    }
 
-  const handleSaveRecordToSheet = async (record) => {
-    await saveHistoryRecord(record);
-    setHistory((prev) =>
-      prev.map((item) => (item.id === record.id ? { ...item, savedToSheet: true } : item))
-    );
+    return { record: newRecord, reward, autoSavePromise };
   };
 
   const openHistory = () => {

@@ -8,8 +8,8 @@ import CapybaraAvatar from './CapybaraAvatar';
 const methods = [
   {
     id: 'sheets',
-    title: '구글 시트 단어장',
-    desc: '시트에 등록된 단어장으로 학습하고 새 단어장을 추가해요',
+    title: '선생님/아빠 단어장',
+    desc: '선생님이나 부모님이 만들어 준 단어장으로 공부해요!',
     icon: FileSpreadsheet,
     color: 'bg-teal-500',
   },
@@ -135,10 +135,10 @@ export default function Home({ onSelectMethod, onOpenShop }) {
               }}
               disabled={isRefreshingProfile}
               className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-sm flex items-center gap-1.5 transition disabled:opacity-60"
-              title="로컬 캐시를 지우고 구글 시트(_profile) 데이터를 즉시 반영합니다"
+              title="최근 카피바라 점수와 꾸미기 상태를 다시 불러옵니다"
             >
               <RefreshCw size={15} className={isRefreshingProfile ? 'animate-spin' : ''} />
-              {isRefreshingProfile ? '불러오는 중...' : '시트 새로고침'}
+              {isRefreshingProfile ? '불러오는 중...' : '데이터 새로고침'}
             </button>
           </div>
           {syncMsg && (

@@ -112,12 +112,12 @@ export default function ScoreModal({
               >
                 {savedToSheet ? (
                   <>
-                    <Check className="mr-2" size={16} /> 구글 시트에 저장됨
+                    <Check className="mr-2" size={16} /> 학습 기록이 안전하게 저장되었어요!
                   </>
                 ) : (
                   <>
                     <CloudUpload className="mr-2" size={16} />
-                    {isSavingToSheet ? '저장하는 중...' : '구글 시트에 기록 저장'}
+                    {isSavingToSheet ? '안전하게 저장하는 중...' : '기록 안전 저장하기'}
                   </>
                 )}
               </button>

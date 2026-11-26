@@ -64,7 +64,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
       const list = await fetchSheetList();
       setSheets(list);
     } catch (err) {
-      setErrorMsg(err.message || '구글 시트 목록을 불러오지 못했습니다.');
+      setErrorMsg(err.message || '단어장 목록을 불러오지 못했습니다.');
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +95,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
     try {
       const rawWords = await fetchSheetWords(sheetName);
       if (rawWords.length === 0) {
-        setErrorMsg(`'${sheetName}' 시트에 등록된 단어가 없습니다.`);
+        setErrorMsg(`'${sheetName}' 단어장에 등록된 단어가 없습니다.`);
         return;
       }
       const { mapped, missingWords } = mapWordsWithDictionary(rawWords);
@@ -156,11 +156,11 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
   const handleRegisterSheet = async (e) => {
     e.preventDefault();
     if (!newSheetName.trim()) {
-      setRegisterStatus({ type: 'error', message: '시트 이름(예: 20261126)을 입력해 주세요.' });
+      setRegisterStatus({ type: 'error', message: '단어장 이름(예: 20261126)을 입력해 주세요.' });
       return;
     }
     if (!adminPin.trim()) {
-      setRegisterStatus({ type: 'error', message: '관리자 PIN을 입력해 주세요.' });
+      setRegisterStatus({ type: 'error', message: '선생님/부모님 비밀번호(PIN)를 입력해 주세요.' });
       return;
     }
     const validRows = parsedRows.filter((r) => r.word.trim().length > 0);
@@ -183,7 +183,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
       } catch (err) {
         if (err.code === 'SHEET_EXISTS') {
           const confirmed = window.confirm(
-            `'${newSheetName.trim()}' 시트가 이미 존재합니다. 기존 시트를 덮어쓸까요?`
+            `'${newSheetName.trim()}' 단어장이 이미 있어요. 기존 단어장을 덮어쓸까요?`
           );
           if (!confirmed) {
             setIsSubmitting(false);
@@ -204,14 +204,14 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
       const { missingWords } = mapWordsWithDictionary(validRows);
       setRegisterStatus({
         type: 'success',
-        message: `'${newSheetName.trim()}' 시트에 ${validRows.length}개 단어가 등록되었습니다!`,
+        message: `'${newSheetName.trim()}' 단어장에 ${validRows.length}개 단어가 등록되었어요!`,
         missingWords,
       });
       await loadSheets();
     } catch (err) {
       setRegisterStatus({
         type: 'error',
-        message: err.message || '시트 등록 중 오류가 발생했습니다.',
+        message: err.message || '단어장 등록 중 오류가 발생했습니다.',
       });
     } finally {
       setIsSubmitting(false);
@@ -277,10 +277,10 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
       <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-700">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold mb-3 text-gray-900 dark:text-white">
-            구글 시트 단어장
+            선생님/아빠 단어장
           </h2>
           <p className="text-gray-600 dark:text-gray-300">
-            구글 스프레드시트에 등록된 단어장을 실시간으로 불러오거나 새 시트를 추가해 보세요.
+            미리 준비된 단어장을 골라 공부하거나, 새 단어장을 만들 수 있어요.
           </p>
         </div>
 
@@ -288,36 +288,36 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
         <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 max-w-2xl mx-auto">
           <button
             onClick={() => setActiveTab('sheets')}
-            className={`flex-1 py-3 text-center font-bold text-base sm:text-lg border-b-4 transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 px-2 text-center font-bold text-sm sm:text-base border-b-4 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
               activeTab === 'sheets'
                 ? 'border-teal-500 text-teal-600 dark:text-teal-400'
                 : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
             }`}
           >
-            <FileSpreadsheet size={18} />
-            시트 단어장 목록
+            <FileSpreadsheet size={18} className="shrink-0" />
+            단어장 목록
           </button>
           <button
             onClick={() => setActiveTab('register')}
-            className={`flex-1 py-3 text-center font-bold text-base sm:text-lg border-b-4 transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 px-2 text-center font-bold text-sm sm:text-base border-b-4 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
               activeTab === 'register'
                 ? 'border-teal-500 text-teal-600 dark:text-teal-400'
                 : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
             }`}
           >
-            <PlusCircle size={18} />
-            새 시트 등록
+            <PlusCircle size={18} className="shrink-0" />
+            새 단어장 만들기
           </button>
           <button
             onClick={() => setActiveTab('local')}
-            className={`flex-1 py-3 text-center font-bold text-base sm:text-lg border-b-4 transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 px-2 text-center font-bold text-sm sm:text-base border-b-4 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
               activeTab === 'local'
                 ? 'border-teal-500 text-teal-600 dark:text-teal-400'
                 : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
             }`}
           >
-            <UploadCloud size={18} />
-            로컬 파일
+            <UploadCloud size={18} className="shrink-0" />
+            파일로 공부
           </button>
         </div>
 
@@ -386,7 +386,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                 <>
                   <div className="flex justify-between items-center mb-4">
                     <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                      총 {sheets.length}개의 시트 단어장
+                      총 {sheets.length}개의 단어장
                     </span>
                     <button
                       onClick={loadSheets}
@@ -405,10 +405,10 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                   )}
 
                   {isLoading && sheets.length === 0 ? (
-                    <div className="py-12 text-center text-gray-400">시트 목록을 불러오는 중...</div>
+                    <div className="py-12 text-center text-gray-400">단어장 목록을 불러오는 중...</div>
                   ) : sheets.length === 0 ? (
                     <div className="py-12 text-center text-gray-400">
-                      등록된 시트 단어장이 없습니다.
+                      등록된 단어장이 없습니다.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -423,7 +423,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                                 {sheet.wordCount} 단어
                               </span>
                               <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">
-                                Google Sheet
+                                우리 단어장
                               </span>
                             </div>
                             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-3">
@@ -453,7 +453,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                    시트 이름 (예: 20261126)
+                    단어장 이름 (예: 20261126)
                   </label>
                   <input
                     type="text"
@@ -465,13 +465,13 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center gap-1">
-                    <Lock size={14} /> 관리자 PIN
+                    <Lock size={14} /> 선생님/부모님 비밀번호 (PIN)
                   </label>
                   <input
                     type="password"
                     value={adminPin}
                     onChange={(e) => setAdminPin(e.target.value)}
-                    placeholder="Apps Script ADMIN_PIN 입력"
+                    placeholder="비밀번호 입력"
                     className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white outline-none focus:border-teal-500"
                   />
                 </div>
@@ -585,7 +585,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                 className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-gray-400 text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-teal-600/20"
               >
                 <PlusCircle size={18} />
-                {isSubmitting ? '시트에 등록하는 중...' : '구글 시트에 새 단어장 등록'}
+                {isSubmitting ? '단어장을 등록하는 중...' : '새 단어장 등록하기'}
               </button>
             </form>
           )}
@@ -607,7 +607,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                   />
                 </label>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
-                  시트에 등록하지 않고 브라우저에서만 임시로 학습할 때 사용합니다.
+                  단어장을 따로 등록하지 않고, 이 컴퓨터에서 바로 공부할 때 사용해요.
                 </p>
               </div>
 

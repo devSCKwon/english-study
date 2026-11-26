@@ -19,11 +19,11 @@ export async function fetchSheetList() {
   const sep = GAS_URL.includes('?') ? '&' : '?';
   const res = await fetch(`${GAS_URL}${sep}action=list`);
   if (!res.ok) {
-    throw new Error(`시트 목록 조회 실패 (HTTP ${res.status})`);
+    throw new Error(`단어장 목록 조회 실패 (HTTP ${res.status})`);
   }
   const data = await res.json();
   if (!data.ok) {
-    throw new Error(data.error || '시트 목록을 불러오지 못했습니다.');
+    throw new Error(data.error || '단어장 목록을 불러오지 못했습니다.');
   }
   return data.sheets || [];
 }
@@ -39,11 +39,11 @@ export async function fetchSheetWords(sheetName) {
   const url = `${GAS_URL}${sep}action=words&sheet=${encodeURIComponent(sheetName)}`;
   const res = await fetch(url);
   if (!res.ok) {
-    throw new Error(`시트 단어 조회 실패 (HTTP ${res.status})`);
+    throw new Error(`단어장 조회 실패 (HTTP ${res.status})`);
   }
   const data = await res.json();
   if (!data.ok) {
-    throw new Error(data.error || `'${sheetName}' 시트를 불러오지 못했습니다.`);
+    throw new Error(data.error || `'${sheetName}' 단어장을 불러오지 못했습니다.`);
   }
   return data.words || [];
 }
@@ -69,11 +69,11 @@ export async function createSheetWordbook({ pin, sheetName, words, overwrite = f
     }),
   });
   if (!res.ok) {
-    throw new Error(`시트 등록 실패 (HTTP ${res.status})`);
+    throw new Error(`단어장 등록 실패 (HTTP ${res.status})`);
   }
   const data = await res.json();
   if (!data.ok) {
-    const err = new Error(data.error || '시트 등록에 실패했습니다.');
+    const err = new Error(data.error || '단어장 등록에 실패했습니다.');
     err.code = data.code;
     throw err;
   }

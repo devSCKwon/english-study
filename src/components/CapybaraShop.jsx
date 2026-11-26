@@ -150,7 +150,7 @@ export default function CapybaraShop({ onBack, initialTab = 'shop' }) {
               className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-60"
             >
               <RefreshCw size={14} className={isRefreshingProfile ? 'animate-spin' : ''} />
-              {isRefreshingProfile ? '시트 불러오는 중...' : '시트에서 새로고침'}
+              {isRefreshingProfile ? '불러오는 중...' : '데이터 새로고침'}
             </button>
           </div>
         </div>

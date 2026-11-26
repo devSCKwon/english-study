@@ -119,6 +119,14 @@ export default function StudyArea({
             setRewardSummary(saved?.reward || null);
             setSavedToSheet(false);
             setShowModal(true);
+
+            if (saved?.autoSavePromise) {
+                setIsSavingToSheet(true);
+                saved.autoSavePromise.then((ok) => {
+                    setSavedToSheet(Boolean(ok));
+                    setIsSavingToSheet(false);
+                });
+            }
         }
     };
 
@@ -415,7 +423,7 @@ export default function StudyArea({
                         await onSaveToSheet(lastSavedRecord);
                         setSavedToSheet(true);
                     } catch (err) {
-                        alert(err.message || '구글 시트에 저장하지 못했습니다.');
+                        alert(err.message || '기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
                     } finally {
                         setIsSavingToSheet(false);
                     }

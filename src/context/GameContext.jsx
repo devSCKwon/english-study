@@ -425,7 +425,7 @@ export function GameProvider({ children }) {
   // 로컬 캐시를 지우고 구글 시트(_profile)에서 강제로 최신 프로필 불러오기
   const refreshProfileFromSheet = useCallback(async () => {
     if (!isSheetApiConfigured()) {
-      return { ok: false, message: '구글 시트 연동이 설정되지 않았습니다.' };
+      return { ok: false, message: '아직 온라인 저장이 연결되지 않았어요.' };
     }
     setIsRefreshingProfile(true);
     try {
@@ -445,13 +445,13 @@ export function GameProvider({ children }) {
       return {
         ok: true,
         message: remote
-          ? '구글 시트에서 최신 카피바라 데이터를 불러왔어요!'
-          : '시트에 저장된 프로필이 없어 초기 상태로 설정했어요.',
+          ? '최신 카피바라 점수와 아이템을 불러왔어요!'
+          : '저장된 카피바라 기록이 없어 처음 상태로 시작해요.',
       };
     } catch (err) {
       return {
         ok: false,
-        message: err.message || '시트에서 데이터를 불러오지 못했습니다.',
+        message: err.message || '카피바라 데이터를 불러오지 못했어요.',
       };
     } finally {
       setIsRefreshingProfile(false);
