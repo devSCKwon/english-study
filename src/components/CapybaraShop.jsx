@@ -11,6 +11,7 @@ import {
   Check,
   Sparkles,
   BookMarked,
+  HelpCircle,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
@@ -23,7 +24,7 @@ import {
 } from '../data/gameCatalog';
 import CapybaraAvatar from './CapybaraAvatar';
 
-export default function CapybaraShop({ onBack }) {
+export default function CapybaraShop({ onBack, initialTab = 'shop' }) {
   const {
     profile,
     levelInfo,
@@ -33,7 +34,7 @@ export default function CapybaraShop({ onBack }) {
     claimQuestReward,
   } = useGame();
 
-  const [activeTab, setActiveTab] = useState('shop'); // 'shop' | 'quests' | 'achievements'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'shop' | 'quests' | 'achievements' | 'guide'
   const [slotFilter, setSlotFilter] = useState('all');
   const [toast, setToast] = useState(null); // { type, text }
 
@@ -164,13 +165,23 @@ export default function CapybaraShop({ onBack }) {
             </button>
             <button
               onClick={() => setActiveTab('achievements')}
-              className={`flex-1 py-3 font-bold text-sm sm:text-base border-b-4 flex items-center justify-center gap-1.5 transition ${
+              className={`flex-1 py-3 font-bold text-xs sm:text-base border-b-4 flex items-center justify-center gap-1.5 transition ${
                 activeTab === 'achievements'
                   ? 'border-teal-500 text-teal-600 dark:text-teal-400'
                   : 'border-transparent text-gray-400 hover:text-gray-600'
               }`}
             >
-              <Trophy size={18} /> 업적 & 도감
+              <Trophy size={17} /> 업적 & 도감
+            </button>
+            <button
+              onClick={() => setActiveTab('guide')}
+              className={`flex-1 py-3 font-bold text-xs sm:text-base border-b-4 flex items-center justify-center gap-1.5 transition ${
+                activeTab === 'guide'
+                  ? 'border-teal-500 text-teal-600 dark:text-teal-400'
+                  : 'border-transparent text-gray-400 hover:text-gray-600'
+              }`}
+            >
+              <HelpCircle size={17} /> 점수·팁
             </button>
           </div>
 
@@ -412,6 +423,108 @@ export default function CapybaraShop({ onBack }) {
                     ))}
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* 탭 4: 점수 기준 & 코인 획득 팁 */}
+          {activeTab === 'guide' && (
+            <div className="space-y-6 text-sm">
+              {/* 1. 등급별 코인 & 경험치 */}
+              <div>
+                <h3 className="font-extrabold text-base text-gray-900 dark:text-white mb-2.5 flex items-center gap-2">
+                  <Coins size={18} className="text-amber-500" /> 테스트 등급별 보상 기준
+                </h3>
+                <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700">
+                  <table className="w-full text-left text-xs sm:text-sm">
+                    <thead className="bg-gray-50 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200">
+                      <tr>
+                        <th className="py-2.5 px-4 font-bold">등급</th>
+                        <th className="py-2.5 px-4 font-bold">정답률</th>
+                        <th className="py-2.5 px-4 font-bold">기본 코인</th>
+                        <th className="py-2.5 px-4 font-bold">경험치(XP)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                      <tr>
+                        <td className="py-2.5 px-4 font-bold text-yellow-600">Perfect! 🌟</td>
+                        <td className="py-2.5 px-4">100%</td>
+                        <td className="py-2.5 px-4 font-bold text-amber-600">+50 코인</td>
+                        <td className="py-2.5 px-4 font-bold text-purple-600">+100 XP</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-4 font-bold text-green-600">Excellent! 👏</td>
+                        <td className="py-2.5 px-4">80% 이상</td>
+                        <td className="py-2.5 px-4 font-bold text-amber-600">+35 코인</td>
+                        <td className="py-2.5 px-4 font-bold text-purple-600">+70 XP</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-4 font-bold text-blue-600">Good Job! 👍</td>
+                        <td className="py-2.5 px-4">50% 이상</td>
+                        <td className="py-2.5 px-4 font-bold text-amber-600">+20 코인</td>
+                        <td className="py-2.5 px-4 font-bold text-purple-600">+40 XP</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 px-4 font-bold text-orange-600">Keep Trying! 💪</td>
+                        <td className="py-2.5 px-4">50% 미만</td>
+                        <td className="py-2.5 px-4 font-bold text-amber-600">+10 코인</td>
+                        <td className="py-2.5 px-4 font-bold text-purple-600">+20 XP</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                  * 문제가 많을수록 10문제당 <strong>+2 코인(최대 +10)</strong>이 추가됩니다!
+                </p>
+              </div>
+
+              {/* 2. 코인 빨리 모으는 꿀팁 */}
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                <h3 className="font-extrabold text-base text-amber-900 dark:text-amber-200 mb-2">
+                  💡 코인 & 경험치 빠르게 모으는 팁!
+                </h3>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-amber-900/90 dark:text-amber-100 list-disc list-inside">
+                  <li>
+                    <strong>매일 출석하기</strong>: 하루 첫 접속 시 <strong>+30 코인</strong>! 3일
+                    연속이면 <strong>2배(+60)</strong>, 7일 이상 연속이면 <strong>3배(+90)</strong>를 받아요.
+                  </li>
+                  <li>
+                    <strong>틀린 문제 재시험(오답 복습)</strong>: 기록 보기에서 「바로 테스트」로
+                    만점을 받으면 <strong>+25 보너스 코인</strong>이 추가로 지급됩니다!
+                  </li>
+                  <li>
+                    <strong>오늘의 퀘스트 챙기기</strong>: 테스트 1회(+25), 만점 1회(+40), 오답 복습(+30)으로 매일 최대 <strong>+95 코인</strong>을 더 얻을 수 있어요.
+                  </li>
+                  <li>
+                    <strong>레벨업 & 업적</strong>: 레벨이 오를 때마다 <strong>+20 코인</strong>, 업적을 달성하면 <strong>+30~100 코인</strong>을 받습니다.
+                  </li>
+                </ul>
+              </div>
+
+              {/* 3. 레벨 & 행복도 기준 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-4 rounded-2xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800">
+                  <h4 className="font-bold text-purple-900 dark:text-purple-200 mb-1.5">
+                    ⭐ 레벨업 기준 (XP)
+                  </h4>
+                  <p className="text-xs text-purple-800 dark:text-purple-300 leading-relaxed">
+                    • Lv.1 → Lv.2: <strong>100 XP</strong><br />
+                    • Lv.2 → Lv.3: <strong>+150 XP</strong> (누적 250)<br />
+                    • Lv.3 → Lv.4: <strong>+200 XP</strong> (누적 450)<br />
+                    • Lv.4 → Lv.5: <strong>+250 XP</strong> (누적 700)<br />
+                    레벨이 오르면 상점의 희귀 아이템이 해금돼요!
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800">
+                  <h4 className="font-bold text-rose-900 dark:text-rose-200 mb-1.5">
+                    ❤️ 카피바라 행복도 (최대 100%)
+                  </h4>
+                  <p className="text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
+                    • 홈 화면 카피바라 클릭(쓰다듬기): <strong>+2%</strong><br />
+                    • 하루 첫 출석 체크인: <strong>+5%</strong><br />
+                    • 테스트 완료: <strong>+5%</strong> (80% 이상 시 <strong>+10%</strong>)
+                  </p>
+                </div>
               </div>
             </div>
           )}

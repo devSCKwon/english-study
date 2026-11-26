@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, PenTool, Dices, ShoppingBag, Flame, Coins, Heart, Sparkles } from 'lucide-react';
+import { FileSpreadsheet, PenTool, Dices, ShoppingBag, Flame, Coins, Heart, Sparkles, HelpCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { CAPYBARA_QUOTES, DAILY_QUESTS } from '../data/gameCatalog';
@@ -108,7 +108,7 @@ export default function Home({ onSelectMethod, onOpenShop }) {
 
           <div className="flex flex-wrap justify-center md:justify-start gap-3">
             <button
-              onClick={onOpenShop}
+              onClick={() => onOpenShop('shop')}
               className="relative px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md flex items-center gap-2 transition"
             >
               <ShoppingBag size={17} />
@@ -118,6 +118,13 @@ export default function Home({ onSelectMethod, onOpenShop }) {
                   <Sparkles size={11} /> {claimableCount}
                 </span>
               )}
+            </button>
+            <button
+              onClick={() => onOpenShop('guide')}
+              className="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-bold text-sm flex items-center gap-1.5 transition"
+            >
+              <HelpCircle size={16} />
+              점수 기준 · 코인 팁
             </button>
           </div>
         </div>

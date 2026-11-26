@@ -46,6 +46,7 @@ function AppContent() {
   const { profile, checkInModal, closeCheckInModal, recordTestCompletion } = useGame();
 
   const [currentView, setCurrentView] = useState('home');
+  const [shopInitialTab, setShopInitialTab] = useState('shop');
   const [studyData, setStudyData] = useState(null);
   const [studyMeta, setStudyMeta] = useState({ sourceName: '', initialTestMode: false });
   const [methodContext, setMethodContext] = useState('');
@@ -97,7 +98,8 @@ function AppContent() {
     setStudyData(null);
   };
 
-  const handleOpenShop = () => {
+  const handleOpenShop = (tab = 'shop') => {
+    setShopInitialTab(typeof tab === 'string' ? tab : 'shop');
     setCurrentView('shop');
   };
 
@@ -169,7 +171,9 @@ function AppContent() {
       {currentView === 'home' && (
         <Home onSelectMethod={handleSelectMethod} onOpenShop={handleOpenShop} />
       )}
-      {currentView === 'shop' && <CapybaraShop onBack={handleBackToHome} />}
+      {currentView === 'shop' && (
+        <CapybaraShop initialTab={shopInitialTab} onBack={handleBackToHome} />
+      )}
       {currentView === 'sheets' && (
         <MethodSheetWordbook onBack={handleBackToHome} onComplete={handleStudyReady} />
       )}

@@ -38,3 +38,9 @@
    - 초기 화면(`Home.jsx`), 상단 헤더(`Header.jsx`), 결과 모달(`ScoreModal.jsx`) 연동.
 3. **Google Sheets `_profile` 동기화 (`gas/Code.gs`, `src/services/sheetApi.js`)**:
    - `localStorage` 즉시 반영과 함께 `_profile` 시트 조회/저장 연동.
+
+### 추가 개선 — 카피바라 일러스트 고도화 및 점수·코인 가이드 탭 추가
+1. **SVG 카피바라 디자인 개선 (`src/components/CapybaraAvatar.jsx`)**:
+   - 굵은 외곽선, 통통한 몸통·머리 실루엣, 반달 눈, 짧은 앞발, 유자 온천 앞물결 레이어 적용 및 4개 슬롯 아이템 착용 위치·비율 보정.
+2. **점수·코인 기준 및 획득 팁 UI (`src/components/CapybaraShop.jsx`, `src/components/Home.jsx`, `src/App.jsx`)**:
+   - 샵 내 **「점수·팁」** 탭 및 홈 화면 **「점수 기준 · 코인 팁」** 바로가기 추가.
