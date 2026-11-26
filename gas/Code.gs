@@ -12,6 +12,8 @@
 
 // 단어장 목록에서 제외할 시스템/메타 시트 접두사
 const IGNORED_SHEET_PREFIXES = ['_', '설정', '메타', '시트1', 'Sheet'];
+const HISTORY_SHEET_NAME = '_history';
+const HISTORY_HEADERS = ['id', 'date', 'sourceName', 'methodLabel', 'correct', 'total', 'ratio', 'wrongWordsJson'];
 
 /**
  * JSON 응답 생성 헬퍼
@@ -60,16 +62,63 @@ function readWordsFromSheet(sheet) {
 }
 
 /**
+ * 학습 기록 시트(_history) 조회 또는 생성
+ */
+function getOrCreateHistorySheet(ss) {
+  let sheet = ss.getSheetByName(HISTORY_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(HISTORY_SHEET_NAME);
+    sheet.getRange(1, 1, 1, HISTORY_HEADERS.length).setValues([HISTORY_HEADERS]);
+    sheet.getRange(1, 1, 1, HISTORY_HEADERS.length).setFontWeight('bold').setBackground('#f1f5f9');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/**
  * GET 요청 처리
  * - ?action=list : 단어장 시트 목록 조회
  * - ?action=words&sheet=시트명 : 특정 시트 단어 조회
  * - ?action=all : 전체 시트 및 단어 일괄 조회 (로컬 dictionary 동기화용)
+ * - ?action=history : 저장된 학습 기록(_history) 조회
  */
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
     const action = params.action || 'list';
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'history') {
+      const historySheet = ss.getSheetByName(HISTORY_SHEET_NAME);
+      if (!historySheet || historySheet.getLastRow() < 2) {
+        return createJsonResponse({ ok: true, records: [] });
+      }
+      const rows = historySheet.getRange(2, 1, historySheet.getLastRow() - 1, HISTORY_HEADERS.length).getValues();
+      const records = rows
+        .filter(r => String(r[0] || '').trim() !== '')
+        .map(r => {
+          let wrongWords = [];
+          try {
+            wrongWords = r[7] ? JSON.parse(String(r[7])) : [];
+          } catch (parseErr) {
+            wrongWords = [];
+          }
+          return {
+            id: String(r[0]),
+            date: r[1] instanceof Date ? r[1].toISOString() : String(r[1]),
+            sourceName: String(r[2] || ''),
+            methodLabel: String(r[3] || ''),
+            correct: Number(r[4] || 0),
+            total: Number(r[5] || 0),
+            ratio: Number(r[6] || 0),
+            wrongWords: wrongWords,
+            savedToSheet: true,
+          };
+        })
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      return createJsonResponse({ ok: true, records: records });
+    }
 
     if (action === 'words') {
       const sheetName = params.sheet;
@@ -127,6 +176,38 @@ function doPost(e) {
 
     const body = JSON.parse(e.postData.contents);
     const action = body.action || 'createSheet';
+
+    // 학습 기록 저장 (PIN 없이 저장 가능)
+    if (action === 'saveHistory') {
+      const record = body.record;
+      if (!record || !record.id) {
+        return createJsonResponse({ ok: false, error: '저장할 학습 기록(record)이 올바르지 않습니다.' });
+      }
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheet = getOrCreateHistorySheet(ss);
+
+      // 동일 id 중복 저장 방지
+      const lastRow = sheet.getLastRow();
+      if (lastRow >= 2) {
+        const existingIds = sheet.getRange(2, 1, lastRow - 1, 1).getValues().map(r => String(r[0]));
+        if (existingIds.includes(String(record.id))) {
+          return createJsonResponse({ ok: true, id: String(record.id), duplicated: true });
+        }
+      }
+
+      const row = [
+        String(record.id),
+        String(record.date || new Date().toISOString()),
+        String(record.sourceName || ''),
+        String(record.methodLabel || ''),
+        Number(record.correct || 0),
+        Number(record.total || 0),
+        Number(record.ratio || 0),
+        JSON.stringify(Array.isArray(record.wrongWords) ? record.wrongWords : []),
+      ];
+      sheet.appendRow(row);
+      return createJsonResponse({ ok: true, id: String(record.id) });
+    }
 
     if (action !== 'createSheet') {
       return createJsonResponse({ ok: false, error: `지원하지 않는 action입니다: ${action}` });

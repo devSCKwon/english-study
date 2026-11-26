@@ -103,7 +103,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
         // 미등록 단어가 있으면 dictionary.js 갱신 알림을 먼저 표시
         setPendingStudy({ sheetName, mapped, missingWords });
       } else {
-        onComplete(mapped);
+        onComplete(mapped, { sourceName: sheetName });
       }
     } catch (err) {
       setErrorMsg(err.message || '단어장을 불러오는 중 오류가 발생했습니다.');
@@ -254,7 +254,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
       setPendingStudy({ sheetName: dataset.name, mapped, missingWords });
       setActiveTab('sheets');
     } else {
-      onComplete(mapped);
+      onComplete(mapped, { sourceName: dataset.name });
     }
   };
 
@@ -357,7 +357,7 @@ export default function MethodSheetWordbook({ onBack, onComplete }) {
                       {copiedSnippet ? '복사됨!' : 'dictionary.js 코드 복사'}
                     </button>
                     <button
-                      onClick={() => onComplete(pendingStudy.mapped)}
+                      onClick={() => onComplete(pendingStudy.mapped, { sourceName: pendingStudy.sheetName })}
                       className="text-sm font-bold px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition flex items-center gap-1.5"
                     >
                       <Play fill="currentColor" size={14} />

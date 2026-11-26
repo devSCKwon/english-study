@@ -4,12 +4,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AudioButton from './AudioButton';
 import ScoreModal from './ScoreModal';
 
-export default function StudyArea({ data, onHome, onSaveRecord }) {
-    const [isTestMode, setIsTestMode] = useState(false);
+export default function StudyArea({
+    data,
+    onHome,
+    onSaveRecord,
+    initialTestMode = false,
+    onSaveToSheet,
+    canSaveToSheet = false,
+}) {
+    const [isTestMode, setIsTestMode] = useState(Boolean(initialTestMode));
     const [currentIndex, setCurrentIndex] = useState(0);
     const [results, setResults] = useState([]); // { word, isCorrect }
     const [isRevealed, setIsRevealed] = useState(false);
     const [showModal, setShowModal] = useState(false);
+    const [lastSavedRecord, setLastSavedRecord] = useState(null);
+    const [isSavingToSheet, setIsSavingToSheet] = useState(false);
+    const [savedToSheet, setSavedToSheet] = useState(false);
 
     // 테스트 모드 전용 입력 상태 관련
     const [userInput, setUserInput] = useState('');
@@ -96,13 +106,15 @@ export default function StudyArea({ data, onHome, onSaveRecord }) {
                 return !newResults[idx]?.isCorrect;
             });
 
-            onSaveRecord({
+            const saved = onSaveRecord({
                 date: new Date().toISOString(),
                 total: data.length,
                 correct: correctCount,
                 ratio: correctCount / data.length,
                 wrongWords: wrongWords // 틀린 문제 복습용 데이터
             });
+            setLastSavedRecord(saved || null);
+            setSavedToSheet(false);
             setShowModal(true);
         }
     };
@@ -384,11 +396,25 @@ export default function StudyArea({ data, onHome, onSaveRecord }) {
 
             <ScoreModal
                 isOpen={showModal}
-                onClose={() => setShowModal(false)}
                 total={data.length}
                 correct={results.filter(r => r.isCorrect).length}
                 onRetry={handleRetryTest}
                 onHome={onHome}
+                canSaveToSheet={canSaveToSheet}
+                isSavingToSheet={isSavingToSheet}
+                savedToSheet={savedToSheet}
+                onSaveToSheet={async () => {
+                    if (!lastSavedRecord || !onSaveToSheet) return;
+                    setIsSavingToSheet(true);
+                    try {
+                        await onSaveToSheet(lastSavedRecord);
+                        setSavedToSheet(true);
+                    } catch (err) {
+                        alert(err.message || '구글 시트에 저장하지 못했습니다.');
+                    } finally {
+                        setIsSavingToSheet(false);
+                    }
+                }}
             />
         </div>
     );

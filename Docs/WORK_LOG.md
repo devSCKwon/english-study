@@ -19,3 +19,11 @@
    - `scripts/sync_dict.mjs` (`npm run sync-dict`): 시트 전체 단어와 `src/data/dictionary.js` 대조 후 누락 단어 리포트 및 `scripts/missing_words.json` 스캐폴딩 생성.
    - `src/data/dictionary.js` 중복 키(416개 고유 키) 정리 및 `StudyArea.jsx`, `ScoreModal.jsx`, `eslint.config.js` 린트 오류 수정.
    - `.github/workflows/deploy.yml`: GitHub Pages 빌드 시 `VITE_GAS_WEBAPP_URL` 변수 전달 추가.
+
+### 추가 개선 — 학습 기록 영구 저장(`_history`) 및 날짜별 오답 재시험
+1. **Google Apps Script (`gas/Code.gs`)**:
+   - `_history` 시트 자동 생성·조회(`?action=history`) 및 PIN 없는 기록 저장(`POST action='saveHistory'`) 추가.
+2. **프론트엔드 동기화 및 오답 재시험 (`src/services/sheetApi.js`, `src/App.jsx`, `src/components/StudyArea.jsx`, `src/components/ScoreModal.jsx`, `src/components/HistoryLog.jsx`)**:
+   - 테스트 완료 시 `localStorage` 자동 저장 및 결과 모달·기록 보기에서 **구글 시트 저장** 버튼 제공(중복 저장 방지).
+   - 기록 보기 진입 시 `_history` 시트와 `localStorage` 기록 병합 및 **날짜별 필터**(기본값: 가장 최근 날짜) 적용.
+   - 회차별 **틀린 문제 학습 / 바로 테스트** 및 체크박스 기반 **선택한 오답 모아서 바로 테스트(중복 제거)** 구현.

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Layout from './components/Layout';
 import Home from './components/Home';
 import MethodManual from './components/MethodManual';
@@ -6,22 +6,60 @@ import MethodRandom from './components/MethodRandom';
 import MethodSheetWordbook from './components/MethodSheetWordbook';
 import StudyArea from './components/StudyArea';
 import HistoryLog from './components/HistoryLog';
+import {
+  isSheetApiConfigured,
+  fetchHistoryRecords,
+  saveHistoryRecord,
+} from './services/sheetApi';
 
 const HISTORY_STORAGE_KEY = 'es_study_history';
+
+function normalizeRecord(rec, idx) {
+  return {
+    ...rec,
+    id: rec.id || `${rec.date || 'legacy'}_${idx}`,
+    sourceName: rec.sourceName || '',
+    wrongWords: Array.isArray(rec.wrongWords) ? rec.wrongWords : [],
+    savedToSheet: Boolean(rec.savedToSheet),
+  };
+}
+
+function mergeHistoryRecords(localList, remoteList) {
+  const byId = new Map();
+  // 로컬 기록 먼저 등록
+  localList.forEach((item, idx) => {
+    const norm = normalizeRecord(item, idx);
+    byId.set(norm.id, norm);
+  });
+  // 원격 시트 기록으로 병합 (savedToSheet = true 우선)
+  remoteList.forEach((item, idx) => {
+    const norm = normalizeRecord({ ...item, savedToSheet: true }, idx);
+    byId.set(norm.id, norm);
+  });
+  return Array.from(byId.values()).sort((a, b) =>
+    String(b.date || '').localeCompare(String(a.date || ''))
+  );
+}
 
 function App() {
   const [currentView, setCurrentView] = useState('home');
   const [studyData, setStudyData] = useState(null);
+  const [studyMeta, setStudyMeta] = useState({ sourceName: '', initialTestMode: false });
   const [methodContext, setMethodContext] = useState('');
+  const [isSyncingHistory, setIsSyncingHistory] = useState(false);
   const [history, setHistory] = useState(() => {
     try {
       const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
     } catch {
       return [];
     }
   });
 
+  const configured = isSheetApiConfigured();
+
+  // 로컬스토리지 동기화
   useEffect(() => {
     try {
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
@@ -29,6 +67,24 @@ function App() {
       // 저장 공간 초과 등 예외 무시
     }
   }, [history]);
+
+  // 구글 시트(_history)에서 저장된 기록 불러와 병합
+  const syncHistoryFromSheet = useCallback(async () => {
+    if (!configured) return;
+    setIsSyncingHistory(true);
+    try {
+      const remoteRecords = await fetchHistoryRecords();
+      setHistory((prev) => mergeHistoryRecords(prev, remoteRecords));
+    } catch (err) {
+      console.error('Failed to sync history from sheet:', err);
+    } finally {
+      setIsSyncingHistory(false);
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    syncHistoryFromSheet();
+  }, [syncHistoryFromSheet]);
 
   const handleSelectMethod = (methodId) => {
     setCurrentView(methodId);
@@ -40,8 +96,15 @@ function App() {
     setStudyData(null);
   };
 
-  const handleStudyReady = (data) => {
+  const handleStudyReady = (data, options = {}) => {
     setStudyData(data);
+    setStudyMeta({
+      sourceName: options.sourceName || '',
+      initialTestMode: Boolean(options.initialTestMode),
+    });
+    if (options.methodContext) {
+      setMethodContext(options.methodContext);
+    }
     setCurrentView('study');
   };
 
@@ -50,18 +113,32 @@ function App() {
       sheets: '구글 시트 단어장',
       manual: '직접 단어 입력',
       random: '오늘의 뽑기',
+      review: '오답 복습',
     };
 
-    setHistory((prev) => [
-      {
-        ...record,
-        methodLabel: methodLabels[methodContext] || '복습 학습',
-      },
-      ...prev,
-    ]);
+    const newRecord = {
+      ...record,
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      sourceName: studyMeta.sourceName || '',
+      methodLabel: methodLabels[methodContext] || '오답 복습',
+      savedToSheet: false,
+    };
+
+    setHistory((prev) => [newRecord, ...prev]);
+    return newRecord;
   };
 
-  const openHistory = () => setCurrentView('history');
+  const handleSaveRecordToSheet = async (record) => {
+    await saveHistoryRecord(record);
+    setHistory((prev) =>
+      prev.map((item) => (item.id === record.id ? { ...item, savedToSheet: true } : item))
+    );
+  };
+
+  const openHistory = () => {
+    setCurrentView('history');
+    syncHistoryFromSheet();
+  };
 
   return (
     <Layout onHome={handleBackToHome}>
@@ -92,11 +169,22 @@ function App() {
           data={studyData}
           onHome={handleBackToHome}
           onSaveRecord={handleSaveRecord}
+          initialTestMode={studyMeta.initialTestMode}
+          canSaveToSheet={configured}
+          onSaveToSheet={handleSaveRecordToSheet}
         />
       )}
 
       {currentView === 'history' && (
-        <HistoryLog history={history} onBack={handleBackToHome} onReview={handleStudyReady} />
+        <HistoryLog
+          history={history}
+          onBack={handleBackToHome}
+          onReview={handleStudyReady}
+          canSaveToSheet={configured}
+          onSaveToSheet={handleSaveRecordToSheet}
+          onSyncSheet={syncHistoryFromSheet}
+          isSyncing={isSyncingHistory}
+        />
       )}
     </Layout>
   );

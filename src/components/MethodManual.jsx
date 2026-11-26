@@ -28,7 +28,7 @@ export default function MethodManual({ onBack, onComplete }) {
             };
         });
 
-        onComplete(data);
+        onComplete(data, { sourceName: '직접 입력' });
     };
 
     return (

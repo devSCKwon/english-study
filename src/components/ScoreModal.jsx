@@ -1,8 +1,18 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Star, X, CheckCircle, RotateCcw } from 'lucide-react';
+import { Trophy, CheckCircle, RotateCcw, CloudUpload, Check } from 'lucide-react';
 
-export default function ScoreModal({ isOpen, total, correct, onRetry, onHome }) {
+export default function ScoreModal({
+    isOpen,
+    total,
+    correct,
+    onRetry,
+    onHome,
+    onSaveToSheet,
+    isSavingToSheet,
+    savedToSheet,
+    canSaveToSheet,
+}) {
     if (!isOpen) return null;
 
     const ratio = correct / total;
@@ -59,6 +69,28 @@ export default function ScoreModal({ isOpen, total, correct, onRetry, onHome }) 
                     </div>
 
                     <div className="flex flex-col gap-3">
+                        {canSaveToSheet && (
+                            <button
+                                onClick={onSaveToSheet}
+                                disabled={isSavingToSheet || savedToSheet}
+                                className={`w-full flex justify-center items-center py-3.5 rounded-xl font-bold text-base transition-colors ${
+                                    savedToSheet
+                                        ? 'bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-800'
+                                        : 'bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white'
+                                }`}
+                            >
+                                {savedToSheet ? (
+                                    <>
+                                        <Check className="mr-2" size={18} /> 구글 시트에 저장됨
+                                    </>
+                                ) : (
+                                    <>
+                                        <CloudUpload className="mr-2" size={18} />
+                                        {isSavingToSheet ? '저장하는 중...' : '구글 시트에 기록 저장'}
+                                    </>
+                                )}
+                            </button>
+                        )}
                         <button
                             onClick={onRetry}
                             className="w-full flex justify-center items-center py-4 rounded-xl font-bold text-lg text-white bg-blue-500 hover:bg-blue-600 transition-colors"

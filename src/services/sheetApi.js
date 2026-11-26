@@ -81,6 +81,50 @@ export async function createSheetWordbook({ pin, sheetName, words, overwrite = f
 }
 
 /**
+ * 구글 시트(_history)에서 저장된 학습 기록 조회
+ */
+export async function fetchHistoryRecords() {
+  if (!GAS_URL) return [];
+  const sep = GAS_URL.includes('?') ? '&' : '?';
+  const res = await fetch(`${GAS_URL}${sep}action=history`);
+  if (!res.ok) {
+    throw new Error(`학습 기록 조회 실패 (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(data.error || '학습 기록을 불러오지 못했습니다.');
+  }
+  return data.records || [];
+}
+
+/**
+ * 학습 기록을 구글 시트(_history)에 영구 저장
+ */
+export async function saveHistoryRecord(record) {
+  if (!GAS_URL) {
+    throw new Error('VITE_GAS_WEBAPP_URL이 설정되지 않았습니다.');
+  }
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8',
+    },
+    body: JSON.stringify({
+      action: 'saveHistory',
+      record,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`학습 기록 저장 실패 (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(data.error || '학습 기록 저장에 실패했습니다.');
+  }
+  return data;
+}
+
+/**
  * 시트 단어 목록을 dictionary.js와 매핑.
  * - 시트에 기록된 뜻(meaning)이 있으면 최우선 메인 뜻으로 사용
  * - 발음·예문·예문해석은 dictionary.js에서 보완

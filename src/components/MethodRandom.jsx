@@ -23,7 +23,7 @@ export default function MethodRandom({ onBack, onComplete }) {
         ...dictionary[key],
       }));
       setIsSpinning(false);
-      onComplete(picked);
+      onComplete(picked, { sourceName: '오늘의 뽑기' });
     }, 1000);
   };
 
