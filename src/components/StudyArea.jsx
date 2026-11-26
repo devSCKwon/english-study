@@ -75,6 +75,38 @@ export default function StudyArea({ data, onHome, onSaveRecord }) {
         }
     }, [isRevealed]);
 
+    // 정답/오답 처리 (useEffect보다 먼저 선언)
+    const handleAnswer = (isCorrect) => {
+        clearNextTimer();
+        // 이미 결과 목록에 추가되었는지 확인 (엔터 연타 등 방어)
+        if (results.length > currentIndex) return;
+
+        const newResults = [...results, { word: currentItem.word, isCorrect }];
+        setResults(newResults);
+
+        if (currentIndex < data.length - 1) {
+            setCurrentIndex(curr => curr + 1);
+            setIsRevealed(false);
+            setUserInput('');
+            setEvalStatus(null);
+        } else {
+            const correctCount = newResults.filter(r => r.isCorrect).length;
+            // 틀린 단어들의 전체 데이터 객체를 추출
+            const wrongWords = data.filter((item, idx) => {
+                return !newResults[idx]?.isCorrect;
+            });
+
+            onSaveRecord({
+                date: new Date().toISOString(),
+                total: data.length,
+                correct: correctCount,
+                ratio: correctCount / data.length,
+                wrongWords: wrongWords // 틀린 문제 복습용 데이터
+            });
+            setShowModal(true);
+        }
+    };
+
     // 정답/오답 확인 상태에서 엔터 키를 누르면 즉시 다음 문제로 진행
     useEffect(() => {
         const handleGlobalKeyDown = (e) => {
@@ -86,7 +118,7 @@ export default function StudyArea({ data, onHome, onSaveRecord }) {
         };
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, [isTestMode, isRevealed, evalStatus, currentIndex, results]);
+    });
 
     const handleToggleMode = () => {
         clearNextTimer();
@@ -141,37 +173,6 @@ export default function StudyArea({ data, onHome, onSaveRecord }) {
         timerRef.current = setTimeout(() => {
             handleAnswer(isCorrect);
         }, 1500);
-    };
-
-    const handleAnswer = (isCorrect) => {
-        clearNextTimer();
-        // 이미 결과 목록에 추가되었는지 확인 (엔터 연타 등 방어)
-        if (results.length > currentIndex) return;
-
-        const newResults = [...results, { word: currentItem.word, isCorrect }];
-        setResults(newResults);
-
-        if (currentIndex < data.length - 1) {
-            setCurrentIndex(curr => curr + 1);
-            setIsRevealed(false);
-            setUserInput('');
-            setEvalStatus(null);
-        } else {
-            const correctCount = newResults.filter(r => r.isCorrect).length;
-            // 틀린 단어들의 전체 데이터 객체를 추출
-            const wrongWords = data.filter((item, idx) => {
-                return !newResults[idx]?.isCorrect;
-            });
-
-            onSaveRecord({
-                date: new Date().toISOString(),
-                total: data.length,
-                correct: correctCount,
-                ratio: correctCount / data.length,
-                wrongWords: wrongWords // 틀린 문제 복습용 데이터
-            });
-            setShowModal(true);
-        }
     };
 
     const handleRetryTest = () => {

@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Star, X, CheckCircle, RotateCcw } from 'lucide-react';
 
-export default function ScoreModal({ isOpen, onClose, total, correct, onRetry, onHome }) {
+export default function ScoreModal({ isOpen, total, correct, onRetry, onHome }) {
     if (!isOpen) return null;
 
     const ratio = correct / total;

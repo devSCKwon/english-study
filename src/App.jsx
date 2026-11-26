@@ -1,19 +1,34 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from './components/Layout';
 import Home from './components/Home';
-import MethodGrade from './components/MethodGrade';
 import MethodManual from './components/MethodManual';
-import MethodCategory from './components/MethodCategory';
 import MethodRandom from './components/MethodRandom';
-import MethodUserUpload from './components/MethodUserUpload';
+import MethodSheetWordbook from './components/MethodSheetWordbook';
 import StudyArea from './components/StudyArea';
 import HistoryLog from './components/HistoryLog';
+
+const HISTORY_STORAGE_KEY = 'es_study_history';
 
 function App() {
   const [currentView, setCurrentView] = useState('home');
   const [studyData, setStudyData] = useState(null);
   const [methodContext, setMethodContext] = useState('');
-  const [history, setHistory] = useState([]); // 학습 세션 기록
+  const [history, setHistory] = useState(() => {
+    try {
+      const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+    } catch {
+      // 저장 공간 초과 등 예외 무시
+    }
+  }, [history]);
 
   const handleSelectMethod = (methodId) => {
     setCurrentView(methodId);
@@ -32,23 +47,24 @@ function App() {
 
   const handleSaveRecord = (record) => {
     const methodLabels = {
-      grade: '학년별 단어장',
+      sheets: '구글 시트 단어장',
       manual: '직접 단어 입력',
-      category: '주제별 학습',
       random: '오늘의 뽑기',
-      user: '사용자 학습',
     };
 
-    setHistory(prev => [{
-      ...record,
-      methodLabel: methodLabels[methodContext] || '알 수 없음'
-    }, ...prev]);
+    setHistory((prev) => [
+      {
+        ...record,
+        methodLabel: methodLabels[methodContext] || '복습 학습',
+      },
+      ...prev,
+    ]);
   };
 
   const openHistory = () => setCurrentView('history');
 
   return (
-    <Layout>
+    <Layout onHome={handleBackToHome}>
       <div className="flex justify-end mb-4">
         {currentView === 'home' && (
           <button
@@ -61,11 +77,15 @@ function App() {
       </div>
 
       {currentView === 'home' && <Home onSelectMethod={handleSelectMethod} />}
-      {currentView === 'grade' && <MethodGrade onBack={handleBackToHome} onComplete={handleStudyReady} />}
-      {currentView === 'manual' && <MethodManual onBack={handleBackToHome} onComplete={handleStudyReady} />}
-      {currentView === 'category' && <MethodCategory onBack={handleBackToHome} onComplete={handleStudyReady} />}
-      {currentView === 'random' && <MethodRandom onBack={handleBackToHome} onComplete={handleStudyReady} />}
-      {currentView === 'user' && <MethodUserUpload onBack={handleBackToHome} onComplete={handleStudyReady} />}
+      {currentView === 'sheets' && (
+        <MethodSheetWordbook onBack={handleBackToHome} onComplete={handleStudyReady} />
+      )}
+      {currentView === 'manual' && (
+        <MethodManual onBack={handleBackToHome} onComplete={handleStudyReady} />
+      )}
+      {currentView === 'random' && (
+        <MethodRandom onBack={handleBackToHome} onComplete={handleStudyReady} />
+      )}
 
       {currentView === 'study' && (
         <StudyArea

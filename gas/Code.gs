@@ -1,0 +1,194 @@
+/**
+ * English Play - Google Apps Script 웹앱 백엔드
+ *
+ * [초기 설정 방법]
+ * 1. 마스터 구글 스프레드시트를 생성한 뒤 [확장 프로그램] -> [Apps Script]를 엽니다.
+ * 2. 이 파일(Code.gs)과 legacy_data.gs 내용을 프로젝트에 붙여넣습니다.
+ * 3. [프로젝트 설정] -> [스크립트 속성]에 ADMIN_PIN (예: 1234) 을 등록합니다.
+ * 4. 기존 단어장 이관: 상단 함수 선택에서 `importLegacyDatasets`를 선택해 1회 실행합니다.
+ * 5. [배포] -> [새 배포] -> 유형: [웹 앱], 액세스 권한: [모든 사용자]로 배포하고
+ *    발급된 웹앱 URL을 프론트엔드 `.env`의 `VITE_GAS_WEBAPP_URL`에 입력합니다.
+ */
+
+// 단어장 목록에서 제외할 시스템/메타 시트 접두사
+const IGNORED_SHEET_PREFIXES = ['_', '설정', '메타', '시트1', 'Sheet'];
+
+/**
+ * JSON 응답 생성 헬퍼
+ */
+function createJsonResponse(payload) {
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * 단어장 시트 여부 판별
+ */
+function isWordbookSheet(sheetName) {
+  return !IGNORED_SHEET_PREFIXES.some(prefix => sheetName.startsWith(prefix));
+}
+
+/**
+ * 특정 시트에서 [단어, 뜻] 목록 추출
+ */
+function readWordsFromSheet(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  const values = sheet.getRange(1, 1, lastRow, Math.max(2, sheet.getLastColumn())).getValues();
+  if (values.length < 2) return [];
+
+  // 헤더 행(1행)에서 단어/뜻 열 인덱스 탐색 (기본 0, 1)
+  const header = values[0].map(cell => String(cell).trim().toLowerCase());
+  let wordCol = header.findIndex(h => h === '단어' || h === 'word');
+  let meaningCol = header.findIndex(h => h === '뜻' || h === 'meaning');
+  if (wordCol === -1) wordCol = 0;
+  if (meaningCol === -1) meaningCol = 1;
+
+  const words = [];
+  for (let i = 1; i < values.length; i++) {
+    const rawWord = String(values[i][wordCol] ?? '').trim();
+    if (!rawWord) continue;
+    const rawMeaning = String(values[i][meaningCol] ?? '').trim();
+    words.push({
+      word: rawWord,
+      meaning: rawMeaning,
+    });
+  }
+  return words;
+}
+
+/**
+ * GET 요청 처리
+ * - ?action=list : 단어장 시트 목록 조회
+ * - ?action=words&sheet=시트명 : 특정 시트 단어 조회
+ * - ?action=all : 전체 시트 및 단어 일괄 조회 (로컬 dictionary 동기화용)
+ */
+function doGet(e) {
+  try {
+    const params = (e && e.parameter) || {};
+    const action = params.action || 'list';
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'words') {
+      const sheetName = params.sheet;
+      if (!sheetName) {
+        return createJsonResponse({ ok: false, error: 'sheet 파라미터가 필요합니다.' });
+      }
+      const sheet = ss.getSheetByName(sheetName);
+      if (!sheet) {
+        return createJsonResponse({ ok: false, error: `'${sheetName}' 시트를 찾을 수 없습니다.` });
+      }
+      return createJsonResponse({
+        ok: true,
+        sheet: sheetName,
+        words: readWordsFromSheet(sheet),
+      });
+    }
+
+    const sheets = ss.getSheets().filter(s => isWordbookSheet(s.getName()));
+
+    if (action === 'all') {
+      const allData = sheets.map(s => ({
+        name: s.getName(),
+        words: readWordsFromSheet(s),
+      }));
+      return createJsonResponse({ ok: true, sheets: allData });
+    }
+
+    // 기본(list): 시트 이름 내림차순 정렬 (최신 날짜 시트가 상단에 오도록)
+    const list = sheets
+      .map(s => {
+        const name = s.getName();
+        const wordCount = Math.max(0, s.getLastRow() - 1);
+        return {
+          name: name,
+          wordCount: wordCount,
+        };
+      })
+      .sort((a, b) => b.name.localeCompare(a.name));
+
+    return createJsonResponse({ ok: true, sheets: list });
+  } catch (err) {
+    return createJsonResponse({ ok: false, error: err.message || String(err) });
+  }
+}
+
+/**
+ * POST 요청 처리 (신규 시트 단어장 등록)
+ * 브라우저 CORS preflight 회피를 위해 text/plain JSON 문자열로 수신
+ */
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return createJsonResponse({ ok: false, error: '요청 본문이 비어 있습니다.' });
+    }
+
+    const body = JSON.parse(e.postData.contents);
+    const action = body.action || 'createSheet';
+
+    if (action !== 'createSheet') {
+      return createJsonResponse({ ok: false, error: `지원하지 않는 action입니다: ${action}` });
+    }
+
+    // 관리자 PIN 검증
+    const expectedPin = PropertiesService.getScriptProperties().getProperty('ADMIN_PIN');
+    if (!expectedPin) {
+      return createJsonResponse({
+        ok: false,
+        error: 'Apps Script 속성에 ADMIN_PIN이 설정되지 않았습니다.',
+      });
+    }
+    if (String(body.pin || '').trim() !== String(expectedPin).trim()) {
+      return createJsonResponse({ ok: false, error: '관리자 PIN이 일치하지 않습니다.' });
+    }
+
+    const sheetName = String(body.sheetName || '').trim();
+    if (!sheetName) {
+      return createJsonResponse({ ok: false, error: '시트 이름(예: 20261126)을 입력해 주세요.' });
+    }
+
+    const words = Array.isArray(body.words) ? body.words : [];
+    const cleanedRows = words
+      .map(item => [
+        String(item.word || '').trim(),
+        String(item.meaning || '').trim(),
+      ])
+      .filter(row => row[0].length > 0);
+
+    if (cleanedRows.length === 0) {
+      return createJsonResponse({ ok: false, error: '등록할 단어가 없습니다.' });
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(sheetName);
+
+    if (sheet && !body.overwrite) {
+      return createJsonResponse({
+        ok: false,
+        code: 'SHEET_EXISTS',
+        error: `'${sheetName}' 시트가 이미 존재합니다.`,
+      });
+    }
+
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName, 0);
+    } else {
+      sheet.clear();
+    }
+
+    const values = [['단어', '뜻'], ...cleanedRows];
+    sheet.getRange(1, 1, values.length, 2).setValues(values);
+    sheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#f1f5f9');
+    sheet.setFrozenRows(1);
+
+    return createJsonResponse({
+      ok: true,
+      sheetName: sheetName,
+      wordCount: cleanedRows.length,
+    });
+  } catch (err) {
+    return createJsonResponse({ ok: false, error: err.message || String(err) });
+  }
+}
