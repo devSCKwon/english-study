@@ -12,6 +12,7 @@ import {
   Sparkles,
   BookMarked,
   HelpCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
@@ -32,6 +33,8 @@ export default function CapybaraShop({ onBack, initialTab = 'shop' }) {
     toggleEquipItem,
     openLuckyBox,
     claimQuestReward,
+    refreshProfileFromSheet,
+    isRefreshingProfile,
   } = useGame();
 
   const [activeTab, setActiveTab] = useState(initialTab); // 'shop' | 'quests' | 'achievements' | 'guide'
@@ -128,7 +131,7 @@ export default function CapybaraShop({ onBack, initialTab = 'shop' }) {
               경험치 {levelInfo.currentXp} / {levelInfo.requiredXp} XP
             </p>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-xs mb-3">
               <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 font-bold flex items-center justify-center gap-1">
                 <Heart size={14} className="fill-rose-500 text-rose-500" />
                 행복도 {profile.happiness || 80}%
@@ -137,6 +140,18 @@ export default function CapybaraShop({ onBack, initialTab = 'shop' }) {
                 보유 아이템 {profile.ownedItems.length}개
               </div>
             </div>
+
+            <button
+              onClick={async () => {
+                const res = await refreshProfileFromSheet();
+                showToast(res.ok ? 'success' : 'error', res.message);
+              }}
+              disabled={isRefreshingProfile}
+              className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+            >
+              <RefreshCw size={14} className={isRefreshingProfile ? 'animate-spin' : ''} />
+              {isRefreshingProfile ? '시트 불러오는 중...' : '시트에서 새로고침'}
+            </button>
           </div>
         </div>
 

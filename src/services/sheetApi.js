@@ -86,7 +86,7 @@ export async function createSheetWordbook({ pin, sheetName, words, overwrite = f
 export async function fetchGameProfile() {
   if (!GAS_URL) return null;
   const sep = GAS_URL.includes('?') ? '&' : '?';
-  const res = await fetch(`${GAS_URL}${sep}action=profile`);
+  const res = await fetch(`${GAS_URL}${sep}action=profile&_t=${Date.now()}`);
   if (!res.ok) {
     throw new Error(`프로필 조회 실패 (HTTP ${res.status})`);
   }

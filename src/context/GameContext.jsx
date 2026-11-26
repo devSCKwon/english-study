@@ -117,6 +117,7 @@ export function GameProvider({ children }) {
     }
   });
   const [checkInModal, setCheckInModal] = useState(null); // { streak, rewardCoins, multiplier }
+  const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const syncedRef = useRef(false);
 
   const persistProfile = useCallback((nextProfile) => {
@@ -421,6 +422,42 @@ export function GameProvider({ children }) {
     });
   }, [persistProfile]);
 
+  // 로컬 캐시를 지우고 구글 시트(_profile)에서 강제로 최신 프로필 불러오기
+  const refreshProfileFromSheet = useCallback(async () => {
+    if (!isSheetApiConfigured()) {
+      return { ok: false, message: '구글 시트 연동이 설정되지 않았습니다.' };
+    }
+    setIsRefreshingProfile(true);
+    try {
+      try {
+        localStorage.removeItem(PROFILE_STORAGE_KEY);
+      } catch {
+        // 스토리지 접근 예외 무시
+      }
+      const remote = await fetchGameProfile();
+      const nextProfile = normalizeProfile(remote);
+      try {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
+      } catch {
+        // 저장 공간 예외 무시
+      }
+      setProfile(nextProfile);
+      return {
+        ok: true,
+        message: remote
+          ? '구글 시트에서 최신 카피바라 데이터를 불러왔어요!'
+          : '시트에 저장된 프로필이 없어 초기 상태로 설정했어요.',
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err.message || '시트에서 데이터를 불러오지 못했습니다.',
+      };
+    } finally {
+      setIsRefreshingProfile(false);
+    }
+  }, []);
+
   const levelInfo = getLevelInfo(profile.xp);
 
   return (
@@ -436,6 +473,8 @@ export function GameProvider({ children }) {
         openLuckyBox,
         claimQuestReward,
         petCapybara,
+        refreshProfileFromSheet,
+        isRefreshingProfile,
       }}
     >
       {children}

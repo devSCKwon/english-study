@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, PenTool, Dices, ShoppingBag, Flame, Coins, Heart, Sparkles, HelpCircle } from 'lucide-react';
+import { FileSpreadsheet, PenTool, Dices, ShoppingBag, Flame, Coins, Heart, Sparkles, HelpCircle, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { CAPYBARA_QUOTES, DAILY_QUESTS } from '../data/gameCatalog';
@@ -30,8 +30,9 @@ const methods = [
 ];
 
 export default function Home({ onSelectMethod, onOpenShop }) {
-  const { profile, levelInfo, petCapybara } = useGame();
+  const { profile, levelInfo, petCapybara, refreshProfileFromSheet, isRefreshingProfile } = useGame();
   const [quoteIdx, setQuoteIdx] = useState(0);
+  const [syncMsg, setSyncMsg] = useState('');
 
   const claimableCount = DAILY_QUESTS.filter(
     (q) =>
@@ -126,7 +127,23 @@ export default function Home({ onSelectMethod, onOpenShop }) {
               <HelpCircle size={16} />
               점수 기준 · 코인 팁
             </button>
+            <button
+              onClick={async () => {
+                const res = await refreshProfileFromSheet();
+                setSyncMsg(res.message);
+                setTimeout(() => setSyncMsg(''), 3000);
+              }}
+              disabled={isRefreshingProfile}
+              className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold text-sm flex items-center gap-1.5 transition disabled:opacity-60"
+              title="로컬 캐시를 지우고 구글 시트(_profile) 데이터를 즉시 반영합니다"
+            >
+              <RefreshCw size={15} className={isRefreshingProfile ? 'animate-spin' : ''} />
+              {isRefreshingProfile ? '불러오는 중...' : '시트 새로고침'}
+            </button>
           </div>
+          {syncMsg && (
+            <p className="text-xs font-bold text-teal-600 dark:text-teal-400 mt-2">{syncMsg}</p>
+          )}
         </div>
       </motion.div>
 

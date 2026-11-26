@@ -44,3 +44,7 @@
    - 굵은 외곽선, 통통한 몸통·머리 실루엣, 반달 눈, 짧은 앞발, 유자 온천 앞물결 레이어 적용 및 4개 슬롯 아이템 착용 위치·비율 보정.
 2. **점수·코인 기준 및 획득 팁 UI (`src/components/CapybaraShop.jsx`, `src/components/Home.jsx`, `src/App.jsx`)**:
    - 샵 내 **「점수·팁」** 탭 및 홈 화면 **「점수 기준 · 코인 팁」** 바로가기 추가.
+
+### 추가 개선 — 구글 시트 프로필 강제 새로고침(캐시 초기화) 버튼 추가
+- `src/context/GameContext.jsx`, `src/services/sheetApi.js`: `refreshProfileFromSheet()` 구현 (로컬 캐시 `es_game_profile` 삭제 후 `_profile` 시트에서 강제 조회·반영, 캐시 버스터 `_t` 포함).
+- `src/components/Home.jsx`, `src/components/CapybaraShop.jsx`: **「시트 새로고침」** 버튼 및 결과 알림 추가.
